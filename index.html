@@ -710,11 +710,22 @@
 
         <div class="switch-row">
           <div>
-            <div class="switch-label">Alliance Coop Buff</div>
+            <div class="switch-label">Coop Buff I</div>
             <div class="switch-sub">Adds +20% construction / research speed</div>
           </div>
-          <label class="switch" for="coop-switch">
-            <input type="checkbox" id="coop-switch" />
+          <label class="switch" for="coop-i-switch">
+            <input type="checkbox" id="coop-i-switch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="switch-row">
+          <div>
+            <div class="switch-label">Coop Buff II</div>
+            <div class="switch-sub">Adds +45% construction / research speed</div>
+          </div>
+          <label class="switch" for="coop-ii-switch">
+            <input type="checkbox" id="coop-ii-switch" />
             <span class="slider"></span>
           </label>
         </div>
@@ -738,7 +749,7 @@
 
         <p class="hint">
           Position buffs only apply to builds/research you <em>start</em> while holding the title.
-          Alliance Coop Buff adds +20% speed when active.
+          Coop Buff I adds +20% or Coop Buff II adds +45% (only one at a time).
           Free speed-up is pulled from the Buffs tab and subtracted after the % calculation.
         </p>
 
@@ -1028,7 +1039,7 @@
         freeResearchSec: 0,
         mode: "build",
         position: "none",
-        coopBuff: false,
+        coopBuff: "none",
         powerLog: [],
         lawyers: [],
         hubHelps: 0,
@@ -1065,6 +1076,10 @@
             if (state.hubHelps == null) state.hubHelps = 0;
             if (state.hubFixedSec == null) state.hubFixedSec = 0;
             if (!state.helpSrc) state.helpSrc = "calc";
+            // Migrate old boolean coopBuff to "none"/"i"/"ii"
+            if (state.coopBuff === true) state.coopBuff = "i";
+            else if (state.coopBuff === false || !state.coopBuff) state.coopBuff = "none";
+            else if (state.coopBuff !== "i" && state.coopBuff !== "ii") state.coopBuff = "none";
           }
         } catch (e) {
           console.warn("Load failed", e);
@@ -1085,7 +1100,7 @@
             hubFixedSec: state.hubFixedSec,
             lastCalcSec: state.lastCalcSec,
             helpSrc: state.helpSrc,
-            coopBuff: !!state.coopBuff
+            coopBuff: state.coopBuff || "none"
           }));
         } catch (e) {
           console.warn("Save failed", e);
@@ -1154,7 +1169,9 @@
       }
 
       function coopBonus() {
-        return state.coopBuff ? 20 : 0;
+        if (state.coopBuff === "i") return 20;
+        if (state.coopBuff === "ii") return 45;
+        return 0;
       }
 
       function updateBoostSummary() {
@@ -1165,8 +1182,10 @@
       }
 
       function applyCoop() {
-        const el = document.getElementById("coop-switch");
-        if (el) el.checked = !!state.coopBuff;
+        const iEl = document.getElementById("coop-i-switch");
+        const iiEl = document.getElementById("coop-ii-switch");
+        if (iEl) iEl.checked = state.coopBuff === "i";
+        if (iiEl) iiEl.checked = state.coopBuff === "ii";
         updateBoostSummary();
       }
 
@@ -1218,8 +1237,23 @@
 
       document.getElementById("boost").addEventListener("input", updateBoostSummary);
 
-      document.getElementById("coop-switch").addEventListener("change", (e) => {
-        state.coopBuff = !!e.target.checked;
+      document.getElementById("coop-i-switch").addEventListener("change", (e) => {
+        if (e.target.checked) {
+          state.coopBuff = "i";
+          document.getElementById("coop-ii-switch").checked = false;
+        } else {
+          state.coopBuff = "none";
+        }
+        save();
+        updateBoostSummary();
+      });
+      document.getElementById("coop-ii-switch").addEventListener("change", (e) => {
+        if (e.target.checked) {
+          state.coopBuff = "ii";
+          document.getElementById("coop-i-switch").checked = false;
+        } else {
+          state.coopBuff = "none";
+        }
         save();
         updateBoostSummary();
       });
@@ -1381,7 +1415,7 @@
           hubSlots: state.hubSlots,
           hubFixedSec: state.hubFixedSec,
           lastCalcSec: state.lastCalcSec,
-          coopBuff: !!state.coopBuff
+          coopBuff: state.coopBuff || "none"
         };
         const data = JSON.stringify(payload, null, 2);
         const blob = new Blob([data], { type: "application/json" });
@@ -1434,7 +1468,12 @@
               if (data.hubSlots != null) hubSlots = Number(data.hubSlots) || 4;
               if (data.hubFixedSec != null) hubFixedSec = Number(data.hubFixedSec) || 0;
               if (data.lastCalcSec != null) lastCalcSec = Number(data.lastCalcSec) || 0;
-              if (data.coopBuff != null) state.coopBuff = !!data.coopBuff;
+              if (data.coopBuff != null) {
+                if (data.coopBuff === true) state.coopBuff = "i";
+                else if (data.coopBuff === false) state.coopBuff = "none";
+                else if (data.coopBuff === "i" || data.coopBuff === "ii") state.coopBuff = data.coopBuff;
+                else state.coopBuff = "none";
+              }
             } else {
               throw new Error("Unrecognized backup format");
             }
@@ -1474,6 +1513,7 @@
             fillHelpInputs();
             applyMode();
             applyPosition();
+            applyCoop();
             renderPower();
             renderLawyers();
             updateHelpCalcPreview();
@@ -1494,7 +1534,7 @@
           state.freeBuildSec = 0;
           state.freeResearchSec = 0;
           state.position = "none";
-          state.coopBuff = false;
+          state.coopBuff = "none";
           state.lawyers = [];
           state.hubHelps = 0;
           state.hubSlots = 4;
