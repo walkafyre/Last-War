@@ -1,8 +1,7 @@
-const CACHE = "lw-ops-v1";
+const CACHE = "lw-ops-v4";
 const ASSETS = [
   "./",
   "./index.html",
-  "./lastwar-ops.html",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -27,6 +26,6 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req).catch(() => caches.match("./lastwar-ops.html")))
+    caches.match(req).then((cached) => cached || fetch(req).catch(() => caches.match("./index.html")))
   );
 });
