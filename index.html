@@ -102,12 +102,14 @@
 
     .tabs {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 5px;
       margin-bottom: 16px;
+      position: relative;
+      align-items: center;
     }
 
     .tab {
@@ -121,12 +123,59 @@
       border-radius: 10px;
       cursor: pointer;
       transition: all 0.18s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .tab.active {
       background: linear-gradient(180deg, rgba(249, 115, 22, 0.22), rgba(249, 115, 22, 0.08));
       color: var(--accent);
       box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+    }
+
+    .tab-more {
+      flex: 0 0 auto;
+      width: 42px;
+      padding: 10px 0;
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    .tab-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      min-width: 160px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      display: none;
+    }
+
+    .tab-menu.open { display: block; }
+
+    .tab-menu-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tab-menu-item:hover,
+    .tab-menu-item.active {
+      background: rgba(249, 115, 22, 0.12);
+      color: var(--accent);
     }
 
     .panel {
@@ -675,12 +724,8 @@
       <p class="subtitle">Last War · Time & Power Tools</p>
     </header>
 
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="calc" role="tab">⏱ Time</button>
-      <button class="tab" data-tab="power" role="tab">⚡ Power</button>
-      <button class="tab" data-tab="help" role="tab">🤝 Help</button>
-      <button class="tab" data-tab="hedge" role="tab">🦔 Hedge</button>
-      <button class="tab" data-tab="buffs" role="tab">⚙ Buffs</button>
+    <nav class="tabs" role="tablist" id="tab-bar">
+      <!-- Primary tabs and menu are built by JS -->
     </nav>
 
     <!-- TIME CALCULATOR -->
@@ -960,6 +1005,72 @@
       </div>
     </section>
 
+    <!-- TRAIN -->
+    <section id="panel-train" class="panel" role="tabpanel">
+      <div class="mode-toggle" id="train-sub-tabs" style="margin-bottom:16px;">
+        <button type="button" class="mode-btn active" data-train-sub="history">Train History</button>
+        <button type="button" class="mode-btn" data-train-sub="schedule">Schedule Conductors</button>
+      </div>
+
+      <div id="train-sub-history">
+        <div class="card">
+          <h2 class="card-title">Train History Source</h2>
+          <label for="train-sheet-url">Google Sheet URL</label>
+          <input type="url" id="train-sheet-url" placeholder="https://docs.google.com/spreadsheets/d/…" />
+          <button class="btn btn-primary" id="btn-save-train-url" style="margin-top:10px;">Save Link & Refresh</button>
+          <button class="btn btn-ghost" id="btn-refresh-train" style="margin-top:8px;">Refresh from Saved Link</button>
+          <div style="margin:16px 0; text-align:center; color:var(--muted); font-size:0.8rem;">— or —</div>
+          <label for="train-file-upload">Upload Spreadsheet (CSV)</label>
+          <input type="file" id="train-file-upload" accept=".csv,text/csv" style="display:none;" />
+          <button class="btn btn-ghost" id="btn-upload-train" style="margin-top:4px;">Choose CSV File</button>
+          <p class="hint">
+            For Google Sheets, share so anyone with the link can view. For upload, use a CSV (Excel: File → Save As → CSV). The app looks for columns containing “Date”, “Last Train”, or similar, and “Name” / “Conductor”.
+          </p>
+          <p class="hint" id="train-status" style="display:none; margin-top:8px;"></p>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Recent Conductors</h2>
+          <div id="train-history-list" class="log-list">
+            <div class="empty">Enter a sheet link and refresh to load history.</div>
+          </div>
+          <button class="btn btn-ghost" id="btn-train-more" style="margin-top:12px; display:none;">Show More</button>
+        </div>
+      </div>
+
+      <div id="train-sub-schedule" style="display:none;">
+        <div class="card">
+          <h2 class="card-title">Schedule Conductors</h2>
+          <div class="empty">Coming soon.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- R4/5 -->
+    <section id="panel-r45" class="panel" role="tabpanel">
+      <div class="card">
+        <h2 class="card-title">R4 / R5 Tools</h2>
+        <div class="empty">Coming soon.</div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="panel-settings" class="panel" role="tabpanel">
+      <div class="card" id="primary-tabs-card">
+        <h2 class="card-title" id="primary-tabs-toggle" style="cursor:pointer; user-select:none;">
+          Primary Tabs <span id="primary-tabs-chevron" style="float:right; font-size:0.9em;">▼</span>
+        </h2>
+        <div id="primary-tabs-body">
+          <p class="hint" style="margin-top:0; margin-bottom:12px;">
+            Drag to reorder. The top 4 items in the list become the visible tabs (in that order). The rest appear in the ⋯ menu.
+            New tabs added later will automatically appear at the bottom.
+          </p>
+          <div id="primary-tab-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <button class="btn btn-primary" id="btn-save-primary-tabs" style="margin-top:12px;">Save Top Tabs</button>
+          <p class="hint" id="primary-tabs-status" style="display:none; margin-top:8px;"></p>
+        </div>
+      </div>
+    </section>
+
     <!-- BUFFS / SETTINGS -->
     <section id="panel-buffs" class="panel" role="tabpanel">
       <div class="card">
@@ -1067,7 +1178,10 @@
         hubSlots: 4,
         hubFixedSec: 0,
         lastCalcSec: 0,
-        helpSrc: "calc"
+        helpSrc: "calc",
+        trainSheetUrl: "",
+        trainHistory: [],
+        primaryTabs: ["calc", "power", "help", "train"]
       };
 
       let lawyerRarity = "UR";
@@ -1097,6 +1211,11 @@
             if (state.hubHelps == null) state.hubHelps = 0;
             if (state.hubFixedSec == null) state.hubFixedSec = 0;
             if (!state.helpSrc) state.helpSrc = "calc";
+            if (!state.trainSheetUrl) state.trainSheetUrl = "";
+            if (!Array.isArray(state.trainHistory)) state.trainHistory = [];
+            if (!Array.isArray(state.primaryTabs) || state.primaryTabs.length === 0) {
+              state.primaryTabs = ["calc", "power", "help", "train"];
+            }
             // Migrate old boolean coopBuff to "none"/"i"/"ii"
             if (state.coopBuff === true) state.coopBuff = "i";
             else if (state.coopBuff === false || !state.coopBuff) state.coopBuff = "none";
@@ -1121,7 +1240,10 @@
             hubFixedSec: state.hubFixedSec,
             lastCalcSec: state.lastCalcSec,
             helpSrc: state.helpSrc,
-            coopBuff: state.coopBuff || "none"
+            coopBuff: state.coopBuff || "none",
+            trainSheetUrl: state.trainSheetUrl || "",
+            trainHistory: state.trainHistory || [],
+            primaryTabs: state.primaryTabs || ["calc", "power", "help", "train"]
           }));
         } catch (e) {
           console.warn("Save failed", e);
@@ -1210,14 +1332,175 @@
         updateBoostSummary();
       }
 
-      // Tabs
-      document.querySelectorAll(".tab").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-          document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-          btn.classList.add("active");
-          document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      // ---- Dynamic tabs ----
+      const ALL_TABS = [
+        { id: "calc",     label: "⏱ Time",   emoji: "⏱" },
+        { id: "power",    label: "⚡ Power",  emoji: "⚡" },
+        { id: "help",     label: "🤝 Help",   emoji: "🤝" },
+        { id: "train",    label: "🚂 Train",  emoji: "🚂" },
+        { id: "hedge",    label: "🦔 Hedge",  emoji: "🦔" },
+        { id: "buffs",    label: "⚙ Buffs",  emoji: "⚙" },
+        { id: "r45",      label: "R4/5",     emoji: "R4/5" },
+        { id: "settings", label: "⚙ Settings", emoji: "⚙" }
+      ];
+
+      function getTabLabel(id) {
+        const t = ALL_TABS.find(x => x.id === id);
+        return t ? t.label : id;
+      }
+
+      function rebuildTabs() {
+        const bar = document.getElementById("tab-bar");
+        if (!bar) return;
+        bar.innerHTML = "";
+
+        const primary = (state.primaryTabs || []).slice(0, 4);
+        const secondary = ALL_TABS.map(t => t.id).filter(id => !primary.includes(id));
+
+        primary.forEach(id => {
+          const btn = document.createElement("button");
+          btn.className = "tab";
+          btn.dataset.tab = id;
+          btn.type = "button";
+          btn.textContent = getTabLabel(id);
+          btn.addEventListener("click", () => activateTab(id));
+          bar.appendChild(btn);
         });
+
+        const moreBtn = document.createElement("button");
+        moreBtn.className = "tab tab-more";
+        moreBtn.id = "tab-more-btn";
+        moreBtn.type = "button";
+        moreBtn.setAttribute("aria-label", "More tabs");
+        moreBtn.textContent = "⋯";
+        moreBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          document.getElementById("tab-menu").classList.toggle("open");
+        });
+        bar.appendChild(moreBtn);
+
+        const menu = document.createElement("div");
+        menu.className = "tab-menu";
+        menu.id = "tab-menu";
+        secondary.forEach(id => {
+          const item = document.createElement("button");
+          item.className = "tab-menu-item";
+          item.dataset.tab = id;
+          item.type = "button";
+          item.textContent = getTabLabel(id);
+          item.addEventListener("click", () => activateTab(id));
+          menu.appendChild(item);
+        });
+        bar.appendChild(menu);
+      }
+
+      function activateTab(tabId) {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-menu-item").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        const primary = document.querySelector('.tab[data-tab="' + tabId + '"]');
+        const menuItem = document.querySelector('.tab-menu-item[data-tab="' + tabId + '"]');
+        if (primary) primary.classList.add("active");
+        if (menuItem) menuItem.classList.add("active");
+        const panel = document.getElementById("panel-" + tabId);
+        if (panel) panel.classList.add("active");
+        const menu = document.getElementById("tab-menu");
+        if (menu) menu.classList.remove("open");
+      }
+
+      document.addEventListener("click", (e) => {
+        const menu = document.getElementById("tab-menu");
+        const more = document.getElementById("tab-more-btn");
+        if (menu && more && !menu.contains(e.target) && e.target !== more) {
+          menu.classList.remove("open");
+        }
+      });
+
+      function renderPrimaryTabChoices() {
+        const list = document.getElementById("primary-tab-list");
+        if (!list) return;
+        // Build ordered list: primary first (in saved order), then the rest
+        const primary = (state.primaryTabs || []).slice();
+        const rest = ALL_TABS.map(t => t.id).filter(id => !primary.includes(id));
+        const ordered = [...primary, ...rest];
+        list.innerHTML = "";
+        ordered.forEach((id, idx) => {
+          const t = ALL_TABS.find(x => x.id === id);
+          if (!t) return;
+          const item = document.createElement("div");
+          item.className = "drag-item";
+          item.draggable = true;
+          item.dataset.tab = id;
+          item.style.cssText = "display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; cursor:grab;";
+          item.innerHTML = '<span style="opacity:0.5; font-size:1.1em;">☰</span><span>' + t.label + '</span>';
+          if (idx < 4) item.style.borderColor = "rgba(249,115,22,0.45)";
+          list.appendChild(item);
+        });
+        wireDragDrop(list);
+      }
+
+      function wireDragDrop(list) {
+        let dragSrc = null;
+        list.querySelectorAll(".drag-item").forEach(item => {
+          item.addEventListener("dragstart", (e) => {
+            dragSrc = item;
+            e.dataTransfer.effectAllowed = "move";
+            item.style.opacity = "0.5";
+          });
+          item.addEventListener("dragend", () => {
+            item.style.opacity = "";
+            dragSrc = null;
+            // Highlight top 4 after reorder
+            list.querySelectorAll(".drag-item").forEach((el, i) => {
+              el.style.borderColor = i < 4 ? "rgba(249,115,22,0.45)" : "var(--border)";
+            });
+          });
+          item.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            const after = getDragAfter(list, e.clientY);
+            if (after == null) list.appendChild(dragSrc);
+            else list.insertBefore(dragSrc, after);
+          });
+        });
+      }
+
+      function getDragAfter(container, y) {
+        const els = [...container.querySelectorAll(".drag-item:not([style*='opacity: 0.5'])")];
+        return els.reduce((closest, child) => {
+          const box = child.getBoundingClientRect();
+          const offset = y - box.top - box.height / 2;
+          if (offset < 0 && offset > closest.offset) return { offset, element: child };
+          return closest;
+        }, { offset: Number.NEGATIVE_INFINITY }).element;
+      }
+
+      document.getElementById("btn-save-primary-tabs").addEventListener("click", () => {
+        const items = document.querySelectorAll("#primary-tab-list .drag-item");
+        const ordered = Array.from(items).map(el => el.dataset.tab);
+        const chosen = ordered.slice(0, 4);
+        if (chosen.length === 0) {
+          alert("Need at least one tab.");
+          return;
+        }
+        state.primaryTabs = chosen;
+        save();
+        rebuildTabs();
+        activateTab(chosen[0]);
+        const st = document.getElementById("primary-tabs-status");
+        st.style.display = "block";
+        st.style.color = "var(--green)";
+        st.textContent = "Top tabs updated.";
+        setTimeout(() => { st.style.display = "none"; }, 2000);
+      });
+
+      // Collapse toggle
+      document.getElementById("primary-tabs-toggle").addEventListener("click", () => {
+        const body = document.getElementById("primary-tabs-body");
+        const chevron = document.getElementById("primary-tabs-chevron");
+        const open = body.style.display !== "none";
+        body.style.display = open ? "none" : "block";
+        chevron.textContent = open ? "▶" : "▼";
       });
 
       // Mode
@@ -1823,8 +2106,235 @@
         document.getElementById(id).addEventListener("change", persistHubFields);
       });
 
+      // ---- Train History ----
+      let trainShowCount = 20;
+
+      function extractSheetId(url) {
+        if (!url) return null;
+        const m = String(url).match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        return m ? m[1] : null;
+      }
+
+      function parseCSV(text) {
+        const rows = [];
+        const lines = text.split(/\r?\n/);
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const cells = [];
+          let cur = "";
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const c = line[i];
+            if (c === '"') {
+              if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+              else inQuotes = !inQuotes;
+            } else if (c === "," && !inQuotes) {
+              cells.push(cur.trim());
+              cur = "";
+            } else {
+              cur += c;
+            }
+          }
+          cells.push(cur.trim());
+          rows.push(cells);
+        }
+        return rows;
+      }
+
+      function detectColumns(headers) {
+        let dateIdx = -1;
+        let nameIdx = -1;
+        headers.forEach((h, i) => {
+          const t = (h || "").toLowerCase();
+          if (dateIdx < 0 && /date|time|day|when|last.?train|train.?date|last.?run/.test(t)) dateIdx = i;
+          if (nameIdx < 0 && /name|conductor|player|who|user/.test(t)) nameIdx = i;
+        });
+        if (dateIdx < 0) dateIdx = 0;
+        if (nameIdx < 0) nameIdx = dateIdx === 0 ? 1 : 0;
+        return { dateIdx, nameIdx };
+      }
+
+      function parseDate(str) {
+        if (!str) return null;
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) return d;
+        // try common formats like MM/DD/YYYY or YYYY-MM-DD
+        const m = String(str).match(/(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})/);
+        if (m) {
+          let y, mo, da;
+          if (m[1].length === 4) { y = +m[1]; mo = +m[2] - 1; da = +m[3]; }
+          else if (m[3].length === 4) { y = +m[3]; mo = +m[1] - 1; da = +m[2]; }
+          else return null;
+          const dt = new Date(y, mo, da);
+          return isNaN(dt.getTime()) ? null : dt;
+        }
+        return null;
+      }
+
+      async function fetchTrainHistory(url) {
+        const id = extractSheetId(url);
+        if (!id) throw new Error("Could not find a spreadsheet ID in that link.");
+        const csvUrl = "https://docs.google.com/spreadsheets/d/" + id + "/export?format=csv";
+        // Try direct first; fall back to a public CORS proxy for personal use
+        let text;
+        try {
+          const r = await fetch(csvUrl, { mode: "cors" });
+          if (!r.ok) throw new Error("Direct fetch failed");
+          text = await r.text();
+        } catch (e) {
+          const proxy = "https://corsproxy.io/?" + encodeURIComponent(csvUrl);
+          const r2 = await fetch(proxy);
+          if (!r2.ok) throw new Error("Could not load sheet. Make sure it is shared as “Anyone with the link can view”.");
+          text = await r2.text();
+        }
+        const rows = parseCSV(text);
+        if (rows.length < 2) throw new Error("Sheet appears empty or has no data rows.");
+        const headers = rows[0];
+        const { dateIdx, nameIdx } = detectColumns(headers);
+        const entries = [];
+        for (let i = 1; i < rows.length; i++) {
+          const row = rows[i];
+          const name = (row[nameIdx] || "").trim();
+          const dateStr = (row[dateIdx] || "").trim();
+          if (!name && !dateStr) continue;
+          const dt = parseDate(dateStr);
+          entries.push({
+            name: name || "(no name)",
+            dateStr: dateStr || "",
+            date: dt ? dt.getTime() : 0
+          });
+        }
+        entries.sort((a, b) => b.date - a.date);
+        return entries;
+      }
+
+      function renderTrainHistory() {
+        const list = document.getElementById("train-history-list");
+        const moreBtn = document.getElementById("btn-train-more");
+        const data = state.trainHistory || [];
+        if (!data.length) {
+          list.innerHTML = '<div class="empty">No history loaded yet.</div>';
+          moreBtn.style.display = "none";
+          return;
+        }
+        const shown = data.slice(0, trainShowCount);
+        list.innerHTML = shown.map(e => {
+          const dateLabel = e.date ? new Date(e.date).toLocaleDateString() : (e.dateStr || "—");
+          return '<div class="log-item">' +
+            '<div class="log-main">' +
+              '<div class="log-power">' + escapeHtml(e.name) + '</div>' +
+              '<div class="log-date">' + escapeHtml(dateLabel) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+        moreBtn.style.display = data.length > trainShowCount ? "block" : "none";
+        moreBtn.textContent = "Show More (" + Math.min(20, data.length - trainShowCount) + " more)";
+      }
+
+      function setTrainStatus(msg, isError) {
+        const el = document.getElementById("train-status");
+        el.style.display = "block";
+        el.style.color = isError ? "var(--red)" : "var(--green)";
+        el.textContent = msg;
+        setTimeout(() => { if (el.textContent === msg) el.style.display = "none"; }, 4000);
+      }
+
+      async function refreshTrain() {
+        const url = state.trainSheetUrl;
+        if (!url) {
+          setTrainStatus("No sheet link saved.", true);
+          return;
+        }
+        setTrainStatus("Loading…", false);
+        try {
+          const entries = await fetchTrainHistory(url);
+          state.trainHistory = entries;
+          save();
+          trainShowCount = 20;
+          renderTrainHistory();
+          setTrainStatus("Loaded " + entries.length + " entries.", false);
+        } catch (err) {
+          setTrainStatus(err.message || "Failed to load sheet.", true);
+          console.warn(err);
+        }
+      }
+
+      // Sub-tab switching
+      document.querySelectorAll("#train-sub-tabs .mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#train-sub-tabs .mode-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const sub = btn.dataset.trainSub;
+          document.getElementById("train-sub-history").style.display = sub === "history" ? "block" : "none";
+          document.getElementById("train-sub-schedule").style.display = sub === "schedule" ? "block" : "none";
+        });
+      });
+
+      document.getElementById("btn-save-train-url").addEventListener("click", () => {
+        const url = (document.getElementById("train-sheet-url").value || "").trim();
+        if (!url) {
+          setTrainStatus("Enter a sheet URL first.", true);
+          return;
+        }
+        state.trainSheetUrl = url;
+        save();
+        refreshTrain();
+      });
+
+      document.getElementById("btn-refresh-train").addEventListener("click", refreshTrain);
+
+      document.getElementById("btn-upload-train").addEventListener("click", () => {
+        document.getElementById("train-file-upload").click();
+      });
+
+      document.getElementById("train-file-upload").addEventListener("change", (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const text = reader.result;
+            const rows = parseCSV(text);
+            if (rows.length < 2) throw new Error("File appears empty or has no data rows.");
+            const headers = rows[0];
+            const { dateIdx, nameIdx } = detectColumns(headers);
+            const entries = [];
+            for (let i = 1; i < rows.length; i++) {
+              const row = rows[i];
+              const name = (row[nameIdx] || "").trim();
+              const dateStr = (row[dateIdx] || "").trim();
+              if (!name && !dateStr) continue;
+              const dt = parseDate(dateStr);
+              entries.push({
+                name: name || "(no name)",
+                dateStr: dateStr || "",
+                date: dt ? dt.getTime() : 0
+              });
+            }
+            entries.sort((a, b) => b.date - a.date);
+            state.trainHistory = entries;
+            save();
+            trainShowCount = 20;
+            renderTrainHistory();
+            setTrainStatus("Loaded " + entries.length + " entries from file.", false);
+          } catch (err) {
+            setTrainStatus(err.message || "Could not read the file.", true);
+            console.warn(err);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btn-train-more").addEventListener("click", () => {
+        trainShowCount += 20;
+        renderTrainHistory();
+      });
+
       // Init
       load();
+      rebuildTabs();
+      renderPrimaryTabChoices();
       document.getElementById("p-date").value = todayISO();
       fillBuffInputs();
       fillHelpInputs();
@@ -1833,6 +2343,10 @@
       applyCoop();
       renderPower();
       renderLawyers();
+      // Train
+      const trainUrlEl = document.getElementById("train-sheet-url");
+      if (trainUrlEl && state.trainSheetUrl) trainUrlEl.value = state.trainSheetUrl;
+      renderTrainHistory();
       wireClearOnFocus([
         "days", "hours", "mins", "boost",
         "p-power", "buff-build", "buff-research",
