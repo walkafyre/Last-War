@@ -1047,9 +1047,48 @@
 
     <!-- R4/5 -->
     <section id="panel-r45" class="panel" role="tabpanel">
-      <div class="card">
-        <h2 class="card-title">R4 / R5 Tools</h2>
-        <div class="empty">Coming soon.</div>
+      <div class="card" id="alliance-stats-card">
+        <h2 class="card-title" id="alliance-stats-toggle" style="cursor:pointer; user-select:none;">
+          Alliance Stats <span id="alliance-stats-chevron" style="float:right; font-size:0.9em;">▼</span>
+        </h2>
+        <div id="alliance-stats-body">
+          <p class="hint" style="margin-top:0; margin-bottom:12px;">
+            Alliance Roster Database (ARD). Up to 100 members. Sort by clicking column headers. Previous Train Dates are stored but not shown in the list.
+          </p>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-ard-add" type="button">+ Add Member</button>
+            <button class="btn btn-ghost" id="btn-ard-upload" type="button">Upload CSV</button>
+            <input type="file" id="ard-file-upload" accept=".csv,text/csv" style="display:none;" />
+            <button class="btn btn-ghost" id="btn-ard-template" type="button">Download Template</button>
+            <button class="btn btn-ghost" id="btn-ard-custom-field" type="button">+ Custom Field</button>
+          </div>
+
+          <div id="ard-custom-fields" style="margin-bottom:10px; font-size:0.85rem; color:var(--muted);"></div>
+
+          <div style="overflow-x:auto; margin-bottom:8px;">
+            <table id="ard-table" style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+              <thead>
+                <tr id="ard-thead"></tr>
+              </thead>
+              <tbody id="ard-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="ard-pagination" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.85rem;"></div>
+
+          <div id="ard-form-wrap" style="display:none; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+            <h3 style="margin:0 0 10px; font-size:1rem;">Member Details</h3>
+            <div id="ard-form"></div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button class="btn btn-primary" id="btn-ard-save-member" type="button">Save Member</button>
+              <button class="btn btn-ghost" id="btn-ard-cancel" type="button">Cancel</button>
+              <button class="btn btn-ghost" id="btn-ard-delete" type="button" style="margin-left:auto; color:var(--red);">Delete</button>
+            </div>
+          </div>
+
+          <p class="hint" id="ard-status" style="display:none; margin-top:10px;"></p>
+        </div>
       </div>
     </section>
 
@@ -1181,7 +1220,9 @@
         helpSrc: "calc",
         trainSheetUrl: "",
         trainHistory: [],
-        primaryTabs: ["calc", "power", "help", "train"]
+        primaryTabs: ["calc", "power", "help", "train"],
+        ardMembers: [],
+        ardCustomFields: []
       };
 
       let lawyerRarity = "UR";
@@ -1216,6 +1257,8 @@
             if (!Array.isArray(state.primaryTabs) || state.primaryTabs.length === 0) {
               state.primaryTabs = ["calc", "power", "help", "train"];
             }
+            if (!Array.isArray(state.ardMembers)) state.ardMembers = [];
+            if (!Array.isArray(state.ardCustomFields)) state.ardCustomFields = [];
             // Migrate old boolean coopBuff to "none"/"i"/"ii"
             if (state.coopBuff === true) state.coopBuff = "i";
             else if (state.coopBuff === false || !state.coopBuff) state.coopBuff = "none";
@@ -1243,7 +1286,9 @@
             coopBuff: state.coopBuff || "none",
             trainSheetUrl: state.trainSheetUrl || "",
             trainHistory: state.trainHistory || [],
-            primaryTabs: state.primaryTabs || ["calc", "power", "help", "train"]
+            primaryTabs: state.primaryTabs || ["calc", "power", "help", "train"],
+            ardMembers: state.ardMembers || [],
+            ardCustomFields: state.ardCustomFields || []
           }));
         } catch (e) {
           console.warn("Save failed", e);
@@ -1441,6 +1486,16 @@
 
       function wireDragDrop(list) {
         let dragSrc = null;
+        let touchClone = null;
+        let touchOffsetY = 0;
+
+        function highlightTop4() {
+          list.querySelectorAll(".drag-item").forEach((el, i) => {
+            el.style.borderColor = i < 4 ? "rgba(249,115,22,0.45)" : "var(--border)";
+          });
+        }
+
+        // Mouse / HTML5 drag
         list.querySelectorAll(".drag-item").forEach(item => {
           item.addEventListener("dragstart", (e) => {
             dragSrc = item;
@@ -1450,23 +1505,50 @@
           item.addEventListener("dragend", () => {
             item.style.opacity = "";
             dragSrc = null;
-            // Highlight top 4 after reorder
-            list.querySelectorAll(".drag-item").forEach((el, i) => {
-              el.style.borderColor = i < 4 ? "rgba(249,115,22,0.45)" : "var(--border)";
-            });
+            highlightTop4();
           });
           item.addEventListener("dragover", (e) => {
             e.preventDefault();
             e.dataTransfer.dropEffect = "move";
+            if (!dragSrc) return;
             const after = getDragAfter(list, e.clientY);
             if (after == null) list.appendChild(dragSrc);
             else list.insertBefore(dragSrc, after);
           });
         });
+
+        // Touch support
+        list.addEventListener("touchstart", (e) => {
+          const item = e.target.closest(".drag-item");
+          if (!item) return;
+          dragSrc = item;
+          const touch = e.touches[0];
+          const rect = item.getBoundingClientRect();
+          touchOffsetY = touch.clientY - rect.top;
+          item.style.opacity = "0.6";
+          e.preventDefault();
+        }, { passive: false });
+
+        list.addEventListener("touchmove", (e) => {
+          if (!dragSrc) return;
+          e.preventDefault();
+          const touch = e.touches[0];
+          const after = getDragAfter(list, touch.clientY);
+          if (after == null) list.appendChild(dragSrc);
+          else list.insertBefore(dragSrc, after);
+        }, { passive: false });
+
+        list.addEventListener("touchend", () => {
+          if (dragSrc) {
+            dragSrc.style.opacity = "";
+            dragSrc = null;
+            highlightTop4();
+          }
+        });
       }
 
       function getDragAfter(container, y) {
-        const els = [...container.querySelectorAll(".drag-item:not([style*='opacity: 0.5'])")];
+        const els = [...container.querySelectorAll(".drag-item")].filter(el => el.style.opacity !== "0.5" && el.style.opacity !== "0.6");
         return els.reduce((closest, child) => {
           const box = child.getBoundingClientRect();
           const offset = y - box.top - box.height / 2;
@@ -2331,6 +2413,326 @@
         renderTrainHistory();
       });
 
+      // ---- Alliance Roster Database (ARD) ----
+      const ARD_STANDARD = [
+        { key: "name", label: "Name", type: "text" },
+        { key: "totalPower", label: "Total Power", type: "number" },
+        { key: "totalHeroPower", label: "Total Hero Power", type: "number" },
+        { key: "squad1", label: "Squad 1", type: "number" },
+        { key: "squad2", label: "Squad 2", type: "number" },
+        { key: "squad3", label: "Squad 3", type: "number" },
+        { key: "squad4", label: "Squad 4", type: "number" },
+        { key: "hqLevel", label: "HQ Level", type: "number" },
+        { key: "rank", label: "Rank", type: "text" },
+        { key: "notes", label: "Notes", type: "text" },
+        { key: "lastTrainDate", label: "Last Train", type: "date" }
+      ];
+
+      let ardPage = 0;
+      let ardSortKey = "name";
+      let ardSortDir = 1; // 1 asc, -1 desc
+      let ardEditingId = null;
+
+      function ensureMember(m) {
+        if (!m.id) m.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        if (!m.previousTrainDates) m.previousTrainDates = [];
+        if (!m.custom) m.custom = {};
+        return m;
+      }
+
+      function getSortValue(member, key) {
+        if (ARD_STANDARD.some(f => f.key === key)) return member[key];
+        return (member.custom && member.custom[key]) || "";
+      }
+
+      function renderArdCustomFields() {
+        const box = document.getElementById("ard-custom-fields");
+        if (!box) return;
+        const fields = state.ardCustomFields || [];
+        if (fields.length === 0) {
+          box.textContent = "";
+          return;
+        }
+        box.innerHTML = "Custom fields: " + fields.map(f =>
+          '<span style="display:inline-flex; align-items:center; gap:4px; background:var(--surface2); padding:2px 8px; border-radius:6px; margin-right:6px;">' +
+          f + ' <button type="button" data-field="' + f + '" class="ard-remove-field" style="background:none; border:none; color:var(--red); cursor:pointer; font-size:1.1em;">×</button></span>'
+        ).join("");
+        box.querySelectorAll(".ard-remove-field").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.ardCustomFields = (state.ardCustomFields || []).filter(f => f !== btn.dataset.field);
+            save();
+            renderArd();
+          });
+        });
+      }
+
+      function renderArd() {
+        renderArdCustomFields();
+        const thead = document.getElementById("ard-thead");
+        const tbody = document.getElementById("ard-tbody");
+        if (!thead || !tbody) return;
+
+        const allFields = [...ARD_STANDARD.map(f => ({ key: f.key, label: f.label })), ...(state.ardCustomFields || []).map(f => ({ key: f, label: f }))];
+
+        thead.innerHTML = allFields.map(f =>
+          '<th style="text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); cursor:pointer; white-space:nowrap;" data-sort="' + f.key + '">' +
+          f.label + (ardSortKey === f.key ? (ardSortDir > 0 ? " ↑" : " ↓") : "") +
+          '</th>'
+        ).join("") + '<th style="padding:6px 8px; border-bottom:1px solid var(--border);"></th>';
+
+        thead.querySelectorAll("th[data-sort]").forEach(th => {
+          th.addEventListener("click", () => {
+            const key = th.dataset.sort;
+            if (ardSortKey === key) ardSortDir *= -1;
+            else { ardSortKey = key; ardSortDir = 1; }
+            ardPage = 0;
+            renderArd();
+          });
+        });
+
+        const members = (state.ardMembers || []).slice();
+        members.sort((a, b) => {
+          let va = getSortValue(a, ardSortKey);
+          let vb = getSortValue(b, ardSortKey);
+          if (typeof va === "number" && typeof vb === "number") return (va - vb) * ardSortDir;
+          va = String(va || "").toLowerCase();
+          vb = String(vb || "").toLowerCase();
+          return va.localeCompare(vb) * ardSortDir;
+        });
+
+        const start = ardPage * 10;
+        const pageMembers = members.slice(start, start + 10);
+
+        if (pageMembers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="' + (allFields.length + 1) + '" style="padding:16px; text-align:center; color:var(--muted);">No members yet.</td></tr>';
+        } else {
+          tbody.innerHTML = pageMembers.map(m => {
+            const cells = allFields.map(f => {
+              let val = getSortValue(m, f.key);
+              if (f.key === "totalPower" || f.key === "totalHeroPower" || f.key.startsWith("squad")) val = formatNumber(val);
+              return '<td style="padding:6px 8px; border-bottom:1px solid var(--border);">' + (val == null || val === "" ? "—" : val) + '</td>';
+            }).join("");
+            return '<tr data-id="' + m.id + '" style="cursor:pointer;">' + cells +
+              '<td style="padding:6px 8px; border-bottom:1px solid var(--border);"><button type="button" class="btn btn-ghost" style="padding:4px 8px; font-size:0.8rem;" data-edit="' + m.id + '">Edit</button></td></tr>';
+          }).join("");
+          tbody.querySelectorAll("button[data-edit]").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              openArdForm(btn.dataset.edit);
+            });
+          });
+          tbody.querySelectorAll("tr[data-id]").forEach(tr => {
+            tr.addEventListener("click", () => openArdForm(tr.dataset.id));
+          });
+        }
+
+        // Pagination
+        const pag = document.getElementById("ard-pagination");
+        const totalPages = Math.max(1, Math.ceil(members.length / 10));
+        pag.innerHTML =
+          '<button type="button" class="btn btn-ghost" id="ard-prev" ' + (ardPage <= 0 ? "disabled" : "") + '>← Prev</button>' +
+          '<span>Page ' + (ardPage + 1) + ' of ' + totalPages + ' (' + members.length + ' members)</span>' +
+          '<button type="button" class="btn btn-ghost" id="ard-next" ' + (ardPage >= totalPages - 1 ? "disabled" : "") + '>Next →</button>';
+        const prev = document.getElementById("ard-prev");
+        const next = document.getElementById("ard-next");
+        if (prev) prev.addEventListener("click", () => { if (ardPage > 0) { ardPage--; renderArd(); } });
+        if (next) next.addEventListener("click", () => { if (ardPage < totalPages - 1) { ardPage++; renderArd(); } });
+      }
+
+      function openArdForm(id) {
+        ardEditingId = id || null;
+        const wrap = document.getElementById("ard-form-wrap");
+        const form = document.getElementById("ard-form");
+        const member = id ? (state.ardMembers || []).find(m => m.id === id) : null;
+        const m = member || {
+          name: "", totalPower: "", totalHeroPower: "", squad1: "", squad2: "", squad3: "", squad4: "",
+          hqLevel: "", rank: "", notes: "", lastTrainDate: "", previousTrainDates: [], custom: {}
+        };
+
+        let html = "";
+        ARD_STANDARD.forEach(f => {
+          const val = m[f.key] != null ? m[f.key] : "";
+          const inputType = f.type === "number" ? "number" : (f.type === "date" ? "date" : "text");
+          html += '<label style="display:block; margin-top:8px;">' + f.label + '</label>' +
+            '<input type="' + inputType + '" data-field="' + f.key + '" value="' + String(val).replace(/"/g, '"') + '" style="width:100%;" />';
+        });
+
+        html += '<label style="display:block; margin-top:12px;">Previous Train Dates (one per line)</label>' +
+          '<textarea data-field="previousTrainDates" rows="3" style="width:100%;">' + (m.previousTrainDates || []).join("\n") + '</textarea>';
+
+        (state.ardCustomFields || []).forEach(f => {
+          const val = (m.custom && m.custom[f]) || "";
+          html += '<label style="display:block; margin-top:8px;">' + f + '</label>' +
+            '<input type="text" data-custom="' + f + '" value="' + String(val).replace(/"/g, '"') + '" style="width:100%;" />';
+        });
+
+        form.innerHTML = html;
+        wrap.style.display = "block";
+        document.getElementById("btn-ard-delete").style.display = id ? "inline-block" : "none";
+        wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function closeArdForm() {
+        document.getElementById("ard-form-wrap").style.display = "none";
+        ardEditingId = null;
+      }
+
+      document.getElementById("btn-ard-add").addEventListener("click", () => {
+        if ((state.ardMembers || []).length >= 100) {
+          alert("Maximum of 100 members.");
+          return;
+        }
+        openArdForm(null);
+      });
+
+      document.getElementById("btn-ard-cancel").addEventListener("click", closeArdForm);
+
+      document.getElementById("btn-ard-save-member").addEventListener("click", () => {
+        const form = document.getElementById("ard-form");
+        const member = ardEditingId ? (state.ardMembers || []).find(m => m.id === ardEditingId) : ensureMember({});
+        if (!member) return;
+
+        ARD_STANDARD.forEach(f => {
+          const el = form.querySelector('[data-field="' + f.key + '"]');
+          if (!el) return;
+          let val = el.value;
+          if (f.type === "number") val = val === "" ? "" : Number(val);
+          member[f.key] = val;
+        });
+
+        const prevEl = form.querySelector('[data-field="previousTrainDates"]');
+        if (prevEl) {
+          member.previousTrainDates = prevEl.value.split("\n").map(s => s.trim()).filter(Boolean);
+        }
+
+        if (!member.custom) member.custom = {};
+        (state.ardCustomFields || []).forEach(f => {
+          const el = form.querySelector('[data-custom="' + f + '"]');
+          if (el) member.custom[f] = el.value;
+        });
+
+        if (!ardEditingId) {
+          if ((state.ardMembers || []).length >= 100) {
+            alert("Maximum of 100 members.");
+            return;
+          }
+          state.ardMembers = state.ardMembers || [];
+          state.ardMembers.push(member);
+        }
+        save();
+        closeArdForm();
+        renderArd();
+        showArdStatus("Member saved.", "var(--green)");
+      });
+
+      document.getElementById("btn-ard-delete").addEventListener("click", () => {
+        if (!ardEditingId) return;
+        if (!confirm("Delete this member?")) return;
+        state.ardMembers = (state.ardMembers || []).filter(m => m.id !== ardEditingId);
+        save();
+        closeArdForm();
+        renderArd();
+        showArdStatus("Member deleted.", "var(--green)");
+      });
+
+      document.getElementById("btn-ard-custom-field").addEventListener("click", () => {
+        const name = prompt("Custom field name:");
+        if (!name || !name.trim()) return;
+        const clean = name.trim();
+        if ((state.ardCustomFields || []).includes(clean)) {
+          alert("Field already exists.");
+          return;
+        }
+        state.ardCustomFields = state.ardCustomFields || [];
+        state.ardCustomFields.push(clean);
+        save();
+        renderArd();
+      });
+
+      document.getElementById("btn-ard-template").addEventListener("click", () => {
+        const headers = ARD_STANDARD.map(f => f.label).concat(["Previous Train Dates"]);
+        const csv = headers.join(",") + "\n";
+        const blob = new Blob([csv], { type: "text/csv" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "ARD-template.csv";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      document.getElementById("btn-ard-upload").addEventListener("click", () => {
+        document.getElementById("ard-file-upload").click();
+      });
+
+      document.getElementById("ard-file-upload").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const rows = parseCSV(reader.result);
+            if (!rows || rows.length < 2) {
+              showArdStatus("No data found in CSV.", "var(--red)");
+              return;
+            }
+            const headers = rows[0].map(h => String(h).trim().toLowerCase());
+            const added = [];
+            for (let i = 1; i < rows.length; i++) {
+              if ((state.ardMembers || []).length >= 100) break;
+              const row = rows[i];
+              if (!row || row.every(c => !c || !String(c).trim())) continue;
+              const m = ensureMember({});
+              headers.forEach((h, idx) => {
+                const val = row[idx] != null ? String(row[idx]).trim() : "";
+                if (!val) return;
+                if (h.includes("name")) m.name = val;
+                else if (h.includes("total power") && !h.includes("hero")) m.totalPower = Number(val.replace(/,/g, "")) || val;
+                else if (h.includes("hero")) m.totalHeroPower = Number(val.replace(/,/g, "")) || val;
+                else if (h.includes("squad 1") || h.includes("squad1")) m.squad1 = Number(val.replace(/,/g, "")) || val;
+                else if (h.includes("squad 2") || h.includes("squad2")) m.squad2 = Number(val.replace(/,/g, "")) || val;
+                else if (h.includes("squad 3") || h.includes("squad3")) m.squad3 = Number(val.replace(/,/g, "")) || val;
+                else if (h.includes("squad 4") || h.includes("squad4")) m.squad4 = Number(val.replace(/,/g, "")) || val;
+                else if (h.includes("hq")) m.hqLevel = Number(val) || val;
+                else if (h.includes("rank")) m.rank = val;
+                else if (h.includes("note")) m.notes = val;
+                else if (h.includes("last train")) m.lastTrainDate = val;
+                else if (h.includes("previous")) m.previousTrainDates = val.split(/[;,\n]/).map(s => s.trim()).filter(Boolean);
+              });
+              if (m.name) {
+                state.ardMembers = state.ardMembers || [];
+                state.ardMembers.push(m);
+                added.push(m.name);
+              }
+            }
+            save();
+            renderArd();
+            showArdStatus("Imported " + added.length + " member(s).", "var(--green)");
+          } catch (err) {
+            showArdStatus("CSV parse failed.", "var(--red)");
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      function showArdStatus(msg, color) {
+        const st = document.getElementById("ard-status");
+        if (!st) return;
+        st.style.display = "block";
+        st.style.color = color || "var(--muted)";
+        st.textContent = msg;
+        setTimeout(() => { st.style.display = "none"; }, 3000);
+      }
+
+      // Collapse toggle for Alliance Stats
+      document.getElementById("alliance-stats-toggle").addEventListener("click", () => {
+        const body = document.getElementById("alliance-stats-body");
+        const chevron = document.getElementById("alliance-stats-chevron");
+        const open = body.style.display !== "none";
+        body.style.display = open ? "none" : "block";
+        chevron.textContent = open ? "▶" : "▼";
+      });
+
       // Init
       load();
       rebuildTabs();
@@ -2347,6 +2749,7 @@
       const trainUrlEl = document.getElementById("train-sheet-url");
       if (trainUrlEl && state.trainSheetUrl) trainUrlEl.value = state.trainSheetUrl;
       renderTrainHistory();
+      renderArd();
       wireClearOnFocus([
         "days", "hours", "mins", "boost",
         "p-power", "buff-build", "buff-research",
