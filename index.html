@@ -1014,33 +1014,68 @@
 
       <div id="train-sub-history">
         <div class="card">
-          <h2 class="card-title">Train History Source</h2>
-          <label for="train-sheet-url">Google Sheet URL</label>
-          <input type="url" id="train-sheet-url" placeholder="https://docs.google.com/spreadsheets/d/…" />
-          <button class="btn btn-primary" id="btn-save-train-url" style="margin-top:10px;">Save Link & Refresh</button>
-          <button class="btn btn-ghost" id="btn-refresh-train" style="margin-top:8px;">Refresh from Saved Link</button>
-          <div style="margin:16px 0; text-align:center; color:var(--muted); font-size:0.8rem;">— or —</div>
-          <label for="train-file-upload">Upload Spreadsheet (CSV)</label>
-          <input type="file" id="train-file-upload" accept=".csv,text/csv" style="display:none;" />
-          <button class="btn btn-ghost" id="btn-upload-train" style="margin-top:4px;">Choose CSV File</button>
-          <p class="hint">
-            For Google Sheets, share so anyone with the link can view. For upload, use a CSV (Excel: File → Save As → CSV). The app looks for columns containing “Date”, “Last Train”, or similar, and “Name” / “Conductor”.
-          </p>
-          <p class="hint" id="train-status" style="display:none; margin-top:8px;"></p>
-        </div>
-        <div class="card">
-          <h2 class="card-title">Recent Conductors</h2>
-          <div id="train-history-list" class="log-list">
-            <div class="empty">Enter a sheet link and refresh to load history.</div>
+          <h2 class="card-title">Add Conductor</h2>
+          <div class="row">
+            <div>
+              <label for="train-add-date">Date</label>
+              <input type="date" id="train-add-date" />
+            </div>
+            <div>
+              <label for="train-add-name">Name</label>
+              <input type="text" id="train-add-name" list="ard-name-list" placeholder="Type a name…" autocomplete="off" />
+              <datalist id="ard-name-list"></datalist>
+            </div>
           </div>
-          <button class="btn btn-ghost" id="btn-train-more" style="margin-top:12px; display:none;">Show More</button>
+          <button class="btn btn-primary" id="btn-add-train" style="margin-top:10px;">Add Conductor</button>
+          <p class="hint">Up to 2 trains per day. Names can be anyone (including former members). Suggestions come from the current Alliance Roster.</p>
+          <p class="hint" id="train-add-status" style="display:none; margin-top:6px;"></p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Train History</h2>
+          <label for="train-filter">Filter by name</label>
+          <input type="text" id="train-filter" placeholder="Type to filter…" />
+          <div id="train-detail" style="display:none; margin:12px 0; padding:10px 12px; background:var(--surface2); border-radius:10px; border:1px solid var(--border);"></div>
+          <div id="train-history-list" class="log-list" style="max-height:420px; overflow-y:auto; margin-top:10px;">
+            <div class="empty">No train history yet. Add one above or import from a sheet.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" id="train-import-toggle" style="cursor:pointer; user-select:none;">
+            Import from Sheet / CSV <span id="train-import-chevron" style="float:right; font-size:0.9em;">▶</span>
+          </h2>
+          <div id="train-import-body" style="display:none;">
+            <label for="train-sheet-url">Google Sheet URL</label>
+            <input type="url" id="train-sheet-url" placeholder="https://docs.google.com/spreadsheets/d/…" />
+            <button class="btn btn-primary" id="btn-save-train-url" style="margin-top:10px;">Save Link & Refresh</button>
+            <button class="btn btn-ghost" id="btn-refresh-train" style="margin-top:8px;">Refresh from Saved Link</button>
+            <div style="margin:16px 0; text-align:center; color:var(--muted); font-size:0.8rem;">— or —</div>
+            <label for="train-file-upload">Upload Spreadsheet (CSV)</label>
+            <input type="file" id="train-file-upload" accept=".csv,text/csv" style="display:none;" />
+            <button class="btn btn-ghost" id="btn-upload-train" style="margin-top:4px;">Choose CSV File</button>
+            <p class="hint">
+              For Google Sheets, share so anyone with the link can view. The app looks for columns containing “Date”, “Last Train”, or similar, and “Name” / “Conductor”.
+            </p>
+            <p class="hint" id="train-status" style="display:none; margin-top:8px;"></p>
+          </div>
         </div>
       </div>
 
       <div id="train-sub-schedule" style="display:none;">
         <div class="card">
           <h2 class="card-title">Schedule Conductors</h2>
-          <div class="empty">Coming soon.</div>
+          <label for="sched-monday">Week starting (Monday)</label>
+          <input type="date" id="sched-monday" />
+          <p class="hint" id="sched-week-label" style="margin-top:6px;">Select a Monday to set the week.</p>
+          <div id="sched-names" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;"></div>
+          <button class="btn btn-primary" id="btn-gen-schedule" style="margin-top:14px;">Generate Schedule Image</button>
+          <p class="hint">14 conductors per week. Default is TBD. Names are placed in the gold boxes on the template.</p>
+        </div>
+        <div class="card" id="sched-preview-card" style="display:none;">
+          <h2 class="card-title">Preview</h2>
+          <img id="sched-preview" style="width:100%; border-radius:10px;" alt="Schedule preview" />
+          <button class="btn btn-ghost" id="btn-dl-schedule" style="margin-top:10px;">Download Image</button>
         </div>
       </div>
     </section>
@@ -1106,6 +1141,43 @@
           <div id="primary-tab-list" style="display:flex; flex-direction:column; gap:6px;"></div>
           <button class="btn btn-primary" id="btn-save-primary-tabs" style="margin-top:12px;">Save Top Tabs</button>
           <p class="hint" id="primary-tabs-status" style="display:none; margin-top:8px;"></p>
+        </div>
+      </div>
+
+      <div class="card" id="clear-data-card">
+        <h2 class="card-title" id="clear-data-toggle" style="cursor:pointer; user-select:none;">
+          Clear Data <span id="clear-data-chevron" style="float:right; font-size:0.9em;">▼</span>
+        </h2>
+        <div id="clear-data-body">
+          <p class="hint" style="margin-top:0; margin-bottom:12px;">
+            Clear specific data. You will be asked to confirm before anything is removed.
+          </p>
+          <button class="btn btn-ghost" id="btn-clear-ard" type="button" style="margin-bottom:8px; color:var(--red); border-color:rgba(248,113,113,0.35);">Clear Alliance Roster</button>
+          <button class="btn btn-ghost" id="btn-clear-train" type="button" style="margin-bottom:8px; color:var(--red); border-color:rgba(248,113,113,0.35);">Clear Train History</button>
+          <button class="btn btn-ghost" id="btn-clear-buffs" type="button" style="margin-bottom:8px; color:var(--red); border-color:rgba(248,113,113,0.35);">Clear All Buffs</button>
+          <button class="btn btn-ghost" id="btn-clear-lawyers" type="button" style="color:var(--red); border-color:rgba(248,113,113,0.35);">Clear All Lawyers</button>
+          <p class="hint" id="clear-data-status" style="display:none; margin-top:10px;"></p>
+        </div>
+      </div>
+
+      <div class="card" id="backup-card">
+        <h2 class="card-title" id="backup-toggle" style="cursor:pointer; user-select:none;">
+          Backup / Export <span id="backup-chevron" style="float:right; font-size:0.9em;">▼</span>
+        </h2>
+        <div id="backup-body">
+          <p class="hint" style="margin-top:0; margin-bottom:12px;">
+            Export specific data or everything to a JSON file. Import will show what the file contains before applying it.
+          </p>
+          <button class="btn btn-ghost" id="btn-exp-ard" type="button" style="margin-bottom:8px;">Export Alliance Roster (JSON)</button>
+          <button class="btn btn-ghost" id="btn-exp-ard-csv" type="button" style="margin-bottom:8px;">Export Alliance Roster (CSV)</button>
+          <button class="btn btn-ghost" id="btn-exp-train" type="button" style="margin-bottom:8px;">Export Train History (JSON)</button>
+          <button class="btn btn-ghost" id="btn-exp-train-csv" type="button" style="margin-bottom:8px;">Export Train History (CSV)</button>
+          <button class="btn btn-ghost" id="btn-exp-buffs" type="button" style="margin-bottom:8px;">Export Buffs</button>
+          <button class="btn btn-ghost" id="btn-exp-lawyers" type="button" style="margin-bottom:8px;">Export Lawyers</button>
+          <button class="btn btn-primary" id="btn-exp-all" type="button" style="margin-bottom:12px;">Backup Everything</button>
+          <button class="btn btn-ghost" id="btn-imp-backup" type="button">Import Backup</button>
+          <input type="file" id="backup-import-file" accept="application/json,.json" style="display:none;" />
+          <p class="hint" id="backup-status" style="display:none; margin-top:10px;"></p>
         </div>
       </div>
     </section>
@@ -1583,6 +1655,300 @@
         const open = body.style.display !== "none";
         body.style.display = open ? "none" : "block";
         chevron.textContent = open ? "▶" : "▼";
+      });
+
+      // Clear Data collapse + handlers
+      document.getElementById("clear-data-toggle").addEventListener("click", () => {
+        const body = document.getElementById("clear-data-body");
+        const chevron = document.getElementById("clear-data-chevron");
+        const open = body.style.display !== "none";
+        body.style.display = open ? "none" : "block";
+        chevron.textContent = open ? "▶" : "▼";
+      });
+
+      function showClearStatus(msg) {
+        const st = document.getElementById("clear-data-status");
+        if (!st) return;
+        st.style.display = "block";
+        st.style.color = "var(--green)";
+        st.textContent = msg;
+        setTimeout(() => { st.style.display = "none"; }, 2500);
+      }
+
+      document.getElementById("btn-clear-ard").addEventListener("click", () => {
+        if (!confirm("Clear the entire Alliance Roster? This cannot be undone.")) return;
+        state.ardMembers = [];
+        state.ardCustomFields = [];
+        save();
+        if (typeof renderArd === "function") renderArd();
+        showClearStatus("Alliance Roster cleared.");
+      });
+
+      document.getElementById("btn-clear-train").addEventListener("click", () => {
+        if (!confirm("Clear all Train History? This cannot be undone.")) return;
+        state.trainHistory = [];
+        save();
+        if (typeof renderTrainHistory === "function") renderTrainHistory();
+        showClearStatus("Train History cleared.");
+      });
+
+      document.getElementById("btn-clear-buffs").addEventListener("click", () => {
+        if (!confirm("Reset all Buffs and free speed-up times to defaults? This cannot be undone.")) return;
+        state.buffBuild = 100;
+        state.buffResearch = 80;
+        state.freeBuildSec = 0;
+        state.freeResearchSec = 0;
+        state.position = "none";
+        state.coopBuff = "none";
+        save();
+        fillBuffInputs();
+        applyMode();
+        applyPosition();
+        applyCoop();
+        showClearStatus("Buffs reset.");
+      });
+
+      document.getElementById("btn-clear-lawyers").addEventListener("click", () => {
+        if (!confirm("Clear all Lawyers and Hub settings? This cannot be undone.")) return;
+        state.lawyers = [];
+        state.hubHelps = 0;
+        state.hubSlots = 4;
+        state.hubFixedSec = 0;
+        save();
+        fillHelpInputs();
+        if (typeof renderLawyers === "function") renderLawyers();
+        showClearStatus("Lawyers cleared.");
+      });
+
+      // Backup / Export
+      document.getElementById("backup-toggle").addEventListener("click", () => {
+        const body = document.getElementById("backup-body");
+        const chevron = document.getElementById("backup-chevron");
+        const open = body.style.display !== "none";
+        body.style.display = open ? "none" : "block";
+        chevron.textContent = open ? "▶" : "▼";
+      });
+
+      function downloadJson(obj, filename) {
+        const data = JSON.stringify(obj, null, 2);
+        const blob = new Blob([data], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadCsv(csvText, filename) {
+        const blob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function csvEscape(val) {
+        const s = val == null ? "" : String(val);
+        if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }
+
+      function showBackupStatus(msg) {
+        const st = document.getElementById("backup-status");
+        if (!st) return;
+        st.style.display = "block";
+        st.style.color = "var(--green)";
+        st.textContent = msg;
+        setTimeout(() => { st.style.display = "none"; }, 2000);
+      }
+
+      document.getElementById("btn-exp-ard").addEventListener("click", () => {
+        downloadJson({
+          type: "ard",
+          exportedAt: new Date().toISOString(),
+          ardMembers: state.ardMembers || [],
+          ardCustomFields: state.ardCustomFields || []
+        }, "lw-ard-backup-" + todayISO() + ".json");
+        showBackupStatus("Alliance Roster exported.");
+      });
+
+      document.getElementById("btn-exp-ard-csv").addEventListener("click", () => {
+        const fields = ["Name", "Total Power", "Total Hero Power", "Squad 1", "Squad 2", "Squad 3", "Squad 4", "HQ Level", "Rank", "Notes", "Last Train Date", "Previous Train Dates"];
+        const custom = state.ardCustomFields || [];
+        const headers = fields.concat(custom);
+        const lines = [headers.map(csvEscape).join(",")];
+        (state.ardMembers || []).forEach(m => {
+          const row = [
+            m.name,
+            m.totalPower,
+            m.totalHeroPower,
+            m.squad1,
+            m.squad2,
+            m.squad3,
+            m.squad4,
+            m.hqLevel,
+            m.rank,
+            m.notes,
+            m.lastTrainDate,
+            (m.previousTrainDates || []).join("; ")
+          ];
+          custom.forEach(f => row.push((m.custom && m.custom[f]) || ""));
+          lines.push(row.map(csvEscape).join(","));
+        });
+        downloadCsv(lines.join("\n"), "lw-ard-" + todayISO() + ".csv");
+        showBackupStatus("Alliance Roster CSV exported.");
+      });
+
+      document.getElementById("btn-exp-train").addEventListener("click", () => {
+        downloadJson({
+          type: "train",
+          exportedAt: new Date().toISOString(),
+          trainHistory: state.trainHistory || [],
+          trainSheetUrl: state.trainSheetUrl || ""
+        }, "lw-train-backup-" + todayISO() + ".json");
+        showBackupStatus("Train History exported.");
+      });
+
+      document.getElementById("btn-exp-train-csv").addEventListener("click", () => {
+        const lines = ["Name,Date"];
+        const entries = (state.trainHistory || []).slice().sort((a, b) => (b.date || 0) - (a.date || 0));
+        entries.forEach(e => {
+          const dateLabel = e.date ? new Date(e.date).toISOString().slice(0, 10) : (e.dateStr || "");
+          lines.push(csvEscape(e.name) + "," + csvEscape(dateLabel));
+        });
+        downloadCsv(lines.join("\n"), "lw-train-" + todayISO() + ".csv");
+        showBackupStatus("Train History CSV exported.");
+      });
+
+      document.getElementById("btn-exp-buffs").addEventListener("click", () => {
+        downloadJson({
+          type: "buffs",
+          exportedAt: new Date().toISOString(),
+          buffBuild: state.buffBuild,
+          buffResearch: state.buffResearch,
+          freeBuildSec: state.freeBuildSec,
+          freeResearchSec: state.freeResearchSec,
+          position: state.position,
+          coopBuff: state.coopBuff || "none"
+        }, "lw-buffs-backup-" + todayISO() + ".json");
+        showBackupStatus("Buffs exported.");
+      });
+
+      document.getElementById("btn-exp-lawyers").addEventListener("click", () => {
+        downloadJson({
+          type: "lawyers",
+          exportedAt: new Date().toISOString(),
+          lawyers: state.lawyers || [],
+          hubHelps: state.hubHelps,
+          hubSlots: state.hubSlots,
+          hubFixedSec: state.hubFixedSec
+        }, "lw-lawyers-backup-" + todayISO() + ".json");
+        showBackupStatus("Lawyers exported.");
+      });
+
+      document.getElementById("btn-exp-all").addEventListener("click", () => {
+        downloadJson({
+          type: "full",
+          version: 2,
+          app: "LW Command Post",
+          exportedAt: new Date().toISOString(),
+          buffBuild: state.buffBuild,
+          buffResearch: state.buffResearch,
+          freeBuildSec: state.freeBuildSec,
+          freeResearchSec: state.freeResearchSec,
+          position: state.position,
+          coopBuff: state.coopBuff || "none",
+          powerLog: state.powerLog || [],
+          lawyers: state.lawyers || [],
+          hubHelps: state.hubHelps,
+          hubSlots: state.hubSlots,
+          hubFixedSec: state.hubFixedSec,
+          lastCalcSec: state.lastCalcSec,
+          trainSheetUrl: state.trainSheetUrl || "",
+          trainHistory: state.trainHistory || [],
+          ardMembers: state.ardMembers || [],
+          ardCustomFields: state.ardCustomFields || [],
+          primaryTabs: state.primaryTabs || []
+        }, "lw-command-full-backup-" + todayISO() + ".json");
+        showBackupStatus("Full backup exported.");
+      });
+
+      document.getElementById("btn-imp-backup").addEventListener("click", () => {
+        document.getElementById("backup-import-file").click();
+      });
+
+      document.getElementById("backup-import-file").addEventListener("change", (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data || typeof data !== "object") throw new Error("Invalid file");
+
+            const parts = [];
+            if (Array.isArray(data.ardMembers)) parts.push("Alliance Roster (" + data.ardMembers.length + " members)");
+            if (Array.isArray(data.trainHistory)) parts.push("Train History (" + data.trainHistory.length + " entries)");
+            if (data.buffBuild != null || data.buffResearch != null || data.freeBuildSec != null) parts.push("Buffs");
+            if (Array.isArray(data.lawyers)) parts.push("Lawyers (" + data.lawyers.length + ")");
+            if (Array.isArray(data.powerLog)) parts.push("Power Log (" + data.powerLog.length + " entries)");
+            if (Array.isArray(data.primaryTabs)) parts.push("Primary Tabs preference");
+
+            if (parts.length === 0) {
+              alert("This file does not appear to contain any recognizable LW Command data.");
+              return;
+            }
+
+            const msg = "Import the following from this backup?\n\n" +
+              parts.map(p => "• " + p).join("\n") +
+              "\n\nThis will replace the matching data currently on this device.";
+
+            if (!confirm(msg)) return;
+
+            if (Array.isArray(data.ardMembers)) state.ardMembers = data.ardMembers;
+            if (Array.isArray(data.ardCustomFields)) state.ardCustomFields = data.ardCustomFields;
+            if (Array.isArray(data.trainHistory)) state.trainHistory = data.trainHistory;
+            if (data.trainSheetUrl != null) state.trainSheetUrl = data.trainSheetUrl;
+            if (data.buffBuild != null) state.buffBuild = Number(data.buffBuild) || 0;
+            if (data.buffResearch != null) state.buffResearch = Number(data.buffResearch) || 0;
+            if (data.freeBuildSec != null) state.freeBuildSec = Number(data.freeBuildSec) || 0;
+            if (data.freeResearchSec != null) state.freeResearchSec = Number(data.freeResearchSec) || 0;
+            if (data.position) state.position = data.position;
+            if (data.coopBuff) state.coopBuff = data.coopBuff;
+            if (Array.isArray(data.lawyers)) state.lawyers = data.lawyers;
+            if (data.hubHelps != null) state.hubHelps = Number(data.hubHelps) || 0;
+            if (data.hubSlots != null) state.hubSlots = Number(data.hubSlots) || 4;
+            if (data.hubFixedSec != null) state.hubFixedSec = Number(data.hubFixedSec) || 0;
+            if (Array.isArray(data.powerLog)) state.powerLog = data.powerLog;
+            if (data.lastCalcSec != null) state.lastCalcSec = Number(data.lastCalcSec) || 0;
+            if (Array.isArray(data.primaryTabs) && data.primaryTabs.length) state.primaryTabs = data.primaryTabs;
+
+            save();
+            // Refresh visible UI
+            if (typeof fillBuffInputs === "function") fillBuffInputs();
+            if (typeof fillHelpInputs === "function") fillHelpInputs();
+            if (typeof applyMode === "function") applyMode();
+            if (typeof applyPosition === "function") applyPosition();
+            if (typeof applyCoop === "function") applyCoop();
+            if (typeof renderPower === "function") renderPower();
+            if (typeof renderLawyers === "function") renderLawyers();
+            if (typeof renderTrainHistory === "function") renderTrainHistory();
+            if (typeof renderArd === "function") renderArd();
+            if (typeof rebuildTabs === "function") rebuildTabs();
+            if (typeof renderPrimaryTabChoices === "function") renderPrimaryTabChoices();
+
+            showBackupStatus("Backup imported.");
+            alert("Import complete.");
+          } catch (err) {
+            alert("Could not read the backup file. Make sure it is a valid JSON export from this app.");
+            console.warn(err);
+          }
+        };
+        reader.readAsText(file);
       });
 
       // Mode
@@ -2189,7 +2555,6 @@
       });
 
       // ---- Train History ----
-      let trainShowCount = 20;
 
       function extractSheetId(url) {
         if (!url) return null;
@@ -2292,26 +2657,142 @@
 
       function renderTrainHistory() {
         const list = document.getElementById("train-history-list");
-        const moreBtn = document.getElementById("btn-train-more");
-        const data = state.trainHistory || [];
+        if (!list) return;
+        const filter = (document.getElementById("train-filter")?.value || "").trim().toLowerCase();
+        let data = (state.trainHistory || []).slice();
+        if (filter) {
+          data = data.filter(e => (e.name || "").toLowerCase().includes(filter));
+        }
+        data.sort((a, b) => (b.date || 0) - (a.date || 0));
+
         if (!data.length) {
-          list.innerHTML = '<div class="empty">No history loaded yet.</div>';
-          moreBtn.style.display = "none";
+          list.innerHTML = '<div class="empty">' + (filter ? "No matches." : "No train history yet. Add one above or import from a sheet.") + '</div>';
           return;
         }
-        const shown = data.slice(0, trainShowCount);
-        list.innerHTML = shown.map(e => {
+
+        list.innerHTML = data.map((e) => {
           const dateLabel = e.date ? new Date(e.date).toLocaleDateString() : (e.dateStr || "—");
-          return '<div class="log-item">' +
+          const id = e.id || (e.name + "|" + (e.date || e.dateStr || ""));
+          return '<div class="log-item" data-name="' + escapeHtml(e.name) + '" style="cursor:pointer;">' +
             '<div class="log-main">' +
               '<div class="log-power">' + escapeHtml(e.name) + '</div>' +
               '<div class="log-date">' + escapeHtml(dateLabel) + '</div>' +
             '</div>' +
+            '<button type="button" class="btn btn-ghost train-del" data-id="' + escapeHtml(id) + '" style="padding:4px 10px; font-size:0.75rem; width:auto; flex-shrink:0; align-self:center;">✕</button>' +
           '</div>';
         }).join("");
-        moreBtn.style.display = data.length > trainShowCount ? "block" : "none";
-        moreBtn.textContent = "Show More (" + Math.min(20, data.length - trainShowCount) + " more)";
+
+        list.querySelectorAll(".log-item").forEach(item => {
+          item.addEventListener("click", (ev) => {
+            if (ev.target.closest(".train-del")) return;
+            showTrainDetail(item.dataset.name);
+          });
+        });
+        list.querySelectorAll(".train-del").forEach(btn => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const id = btn.dataset.id;
+            if (!confirm("Remove this train entry?")) return;
+            state.trainHistory = (state.trainHistory || []).filter(e => {
+              const eid = e.id || (e.name + "|" + (e.date || e.dateStr || ""));
+              return eid !== id;
+            });
+            save();
+            renderTrainHistory();
+          });
+        });
       }
+
+      function showTrainDetail(name) {
+        const box = document.getElementById("train-detail");
+        if (!box || !name) return;
+        const entries = (state.trainHistory || []).filter(e => (e.name || "").toLowerCase() === name.toLowerCase());
+        if (!entries.length) {
+          box.style.display = "none";
+          return;
+        }
+        const sorted = entries.slice().sort((a, b) => (b.date || 0) - (a.date || 0));
+        const last = sorted[0];
+        const lastLabel = last.date ? new Date(last.date).toLocaleDateString() : (last.dateStr || "—");
+        box.style.display = "block";
+        box.innerHTML =
+          '<div style="font-weight:600;">' + escapeHtml(name) + '</div>' +
+          '<div style="font-size:0.9rem; margin-top:4px;">Last train: ' + escapeHtml(lastLabel) + '</div>' +
+          '<div style="font-size:0.9rem;">Times as conductor: ' + entries.length + '</div>';
+      }
+
+      function refreshArdNameList() {
+        const dl = document.getElementById("ard-name-list");
+        if (!dl) return;
+        const names = (state.ardMembers || []).map(m => m.name).filter(Boolean);
+        dl.innerHTML = names.map(n => '<option value="' + escapeHtml(n) + '">').join("");
+      }
+
+      function addTrainEntry() {
+        const dateEl = document.getElementById("train-add-date");
+        const nameEl = document.getElementById("train-add-name");
+        const status = document.getElementById("train-add-status");
+        const dateVal = dateEl.value;
+        const name = (nameEl.value || "").trim();
+        if (!dateVal || !name) {
+          if (status) {
+            status.style.display = "block";
+            status.style.color = "var(--red)";
+            status.textContent = "Enter both a date and a name.";
+          }
+          return;
+        }
+        const dt = new Date(dateVal + "T12:00:00");
+        const dayKey = dateVal;
+        const existing = (state.trainHistory || []).filter(e => {
+          if (!e.date) return false;
+          const d = new Date(e.date);
+          return d.toISOString().slice(0, 10) === dayKey;
+        });
+        if (existing.length >= 2) {
+          if (status) {
+            status.style.display = "block";
+            status.style.color = "var(--red)";
+            status.textContent = "Already 2 trains on that date.";
+          }
+          return;
+        }
+        state.trainHistory = state.trainHistory || [];
+        state.trainHistory.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          name: name,
+          dateStr: dateVal,
+          date: dt.getTime()
+        });
+        save();
+        nameEl.value = "";
+        renderTrainHistory();
+        if (status) {
+          status.style.display = "block";
+          status.style.color = "var(--green)";
+          status.textContent = "Added.";
+          setTimeout(() => { status.style.display = "none"; }, 1500);
+        }
+      }
+
+      document.getElementById("btn-add-train").addEventListener("click", addTrainEntry);
+      document.getElementById("train-filter").addEventListener("input", () => {
+        document.getElementById("train-detail").style.display = "none";
+        renderTrainHistory();
+      });
+
+      document.getElementById("train-import-toggle").addEventListener("click", () => {
+        const body = document.getElementById("train-import-body");
+        const chevron = document.getElementById("train-import-chevron");
+        const open = body.style.display !== "none";
+        body.style.display = open ? "none" : "block";
+        chevron.textContent = open ? "▶" : "▼";
+      });
+
+      // Set default date
+      const trainDateEl = document.getElementById("train-add-date");
+      if (trainDateEl && !trainDateEl.value) trainDateEl.value = todayISO();
+      refreshArdNameList();
 
       function setTrainStatus(msg, isError) {
         const el = document.getElementById("train-status");
@@ -2332,7 +2813,6 @@
           const entries = await fetchTrainHistory(url);
           state.trainHistory = entries;
           save();
-          trainShowCount = 20;
           renderTrainHistory();
           setTrainStatus("Loaded " + entries.length + " entries.", false);
         } catch (err) {
@@ -2351,6 +2831,136 @@
           document.getElementById("train-sub-schedule").style.display = sub === "schedule" ? "block" : "none";
         });
       });
+
+      // ---- Schedule Conductors ----
+      const SCHED_BOXES = [
+        { x: 62, y: 675, w: 90 },
+        { x: 165, y: 675, w: 86 },
+        { x: 277, y: 675, w: 86 },
+        { x: 376, y: 675, w: 82 },
+        { x: 487, y: 675, w: 88 },
+        { x: 587, y: 675, w: 82 },
+        { x: 697, y: 675, w: 86 },
+        { x: 796, y: 675, w: 80 },
+        { x: 903, y: 675, w: 86 },
+        { x: 1001, y: 675, w: 80 },
+        { x: 1112, y: 675, w: 88 },
+        { x: 1213, y: 675, w: 84 },
+        { x: 1330, y: 675, w: 100 },
+        { x: 1437, y: 675, w: 84 }
+      ];
+
+      function getMonday(d) {
+        const date = new Date(d);
+        const day = date.getDay();
+        const diff = day === 0 ? -6 : 1 - day;
+        date.setDate(date.getDate() + diff);
+        date.setHours(12, 0, 0, 0);
+        return date;
+      }
+
+      function formatWeekRange(monday) {
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        const start = months[monday.getMonth()] + " " + monday.getDate();
+        const end = months[sunday.getMonth()] + " " + sunday.getDate();
+        return "Week of " + start + " - " + end;
+      }
+
+      function buildSchedInputs() {
+        const box = document.getElementById("sched-names");
+        if (!box || box.children.length) return;
+        for (let i = 1; i <= 14; i++) {
+          const wrap = document.createElement("div");
+          wrap.innerHTML = '<label style="font-size:0.8rem;">Train ' + i + '</label>' +
+            '<input type="text" id="sched-name-' + i + '" value="TBD" placeholder="TBD" />';
+          box.appendChild(wrap);
+        }
+      }
+
+      function updateSchedWeek() {
+        const input = document.getElementById("sched-monday");
+        if (!input || !input.value) return;
+        const mon = getMonday(input.value + "T12:00:00");
+        const iso = mon.toISOString().slice(0, 10);
+        if (input.value !== iso) input.value = iso;
+        document.getElementById("sched-week-label").textContent = formatWeekRange(mon);
+      }
+
+      document.getElementById("sched-monday").addEventListener("change", updateSchedWeek);
+
+      function fitText(ctx, text, maxWidth, baseSize) {
+        let size = baseSize;
+        ctx.font = "bold " + size + "px 'Liberation Sans', Arial, Helvetica, sans-serif";
+        while (size > 8 && ctx.measureText(text).width > maxWidth) {
+          size -= 1;
+          ctx.font = "bold " + size + "px 'Liberation Sans', Arial, Helvetica, sans-serif";
+        }
+        return size;
+      }
+
+      document.getElementById("btn-gen-schedule").addEventListener("click", () => {
+        const monInput = document.getElementById("sched-monday");
+        if (!monInput.value) {
+          alert("Select a Monday first.");
+          return;
+        }
+        updateSchedWeek();
+        const mon = getMonday(monInput.value + "T12:00:00");
+        const weekText = formatWeekRange(mon);
+        const names = [];
+        for (let i = 1; i <= 14; i++) {
+          const v = (document.getElementById("sched-name-" + i).value || "").trim();
+          names.push(v || "TBD");
+        }
+
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+
+          // Week text in blue box
+          ctx.fillStyle = "#f8f4e8";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const weekSize = fitText(ctx, weekText, 420, 22);
+          ctx.font = "bold " + weekSize + "px 'Liberation Sans', Arial, Helvetica, sans-serif";
+          ctx.fillText(weekText, 775, 155);
+
+          // Names in gold boxes
+          ctx.fillStyle = "#2a1f0a";
+          names.forEach((name, i) => {
+            const box = SCHED_BOXES[i];
+            const size = fitText(ctx, name, box.w - 6, 14);
+            ctx.font = "bold " + size + "px 'Liberation Sans', Arial, Helvetica, sans-serif";
+            ctx.fillText(name, box.x, box.y);
+          });
+
+          const dataUrl = canvas.toDataURL("image/png");
+          const preview = document.getElementById("sched-preview");
+          preview.src = dataUrl;
+          document.getElementById("sched-preview-card").style.display = "block";
+          document.getElementById("btn-dl-schedule").onclick = () => {
+            const a = document.createElement("a");
+            a.href = dataUrl;
+            a.download = "train-schedule-" + mon.toISOString().slice(0, 10) + ".png";
+            a.click();
+          };
+        };
+        img.onerror = () => alert("Could not load the template image (train-template.png).");
+        img.src = "train-template.png";
+      });
+
+      buildSchedInputs();
+      const today = new Date();
+      const nextMon = getMonday(today);
+      if (nextMon < today) nextMon.setDate(nextMon.getDate() + 7);
+      document.getElementById("sched-monday").value = nextMon.toISOString().slice(0, 10);
+      updateSchedWeek();
 
       document.getElementById("btn-save-train-url").addEventListener("click", () => {
         const url = (document.getElementById("train-sheet-url").value || "").trim();
@@ -2397,7 +3007,6 @@
             entries.sort((a, b) => b.date - a.date);
             state.trainHistory = entries;
             save();
-            trainShowCount = 20;
             renderTrainHistory();
             setTrainStatus("Loaded " + entries.length + " entries from file.", false);
           } catch (err) {
@@ -2406,11 +3015,6 @@
           }
         };
         reader.readAsText(file);
-      });
-
-      document.getElementById("btn-train-more").addEventListener("click", () => {
-        trainShowCount += 20;
-        renderTrainHistory();
       });
 
       // ---- Alliance Roster Database (ARD) ----
@@ -2537,6 +3141,7 @@
         const next = document.getElementById("ard-next");
         if (prev) prev.addEventListener("click", () => { if (ardPage > 0) { ardPage--; renderArd(); } });
         if (next) next.addEventListener("click", () => { if (ardPage < totalPages - 1) { ardPage++; renderArd(); } });
+        if (typeof refreshArdNameList === "function") refreshArdNameList();
       }
 
       function openArdForm(id) {
@@ -2750,6 +3355,7 @@
       if (trainUrlEl && state.trainSheetUrl) trainUrlEl.value = state.trainSheetUrl;
       renderTrainHistory();
       renderArd();
+      if (typeof refreshArdNameList === "function") refreshArdNameList();
       wireClearOnFocus([
         "days", "hours", "mins", "boost",
         "p-power", "buff-build", "buff-research",
