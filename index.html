@@ -1261,6 +1261,9 @@
     </footer>
   </div>
 
+  <div id="img-lightbox" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; padding:20px;" >
+    <img id="lightbox-img" style="max-width:100%; max-height:100%; border-radius:8px;" />
+  </div>
   <script>
     (function () {
       const STORAGE_KEY = "lw_command_post_v2";
@@ -2997,10 +3000,6 @@
       document.getElementById("sched-monday").value = nextMon.toISOString().slice(0, 10);
       updateSchedWeek();
 
-      document.getElementById("img-lightbox").addEventListener("click", () => {
-        document.getElementById("img-lightbox").style.display = "none";
-      });
-
       document.getElementById("btn-save-train-url").addEventListener("click", () => {
         const url = (document.getElementById("train-sheet-url").value || "").trim();
         if (!url) {
@@ -3395,6 +3394,8 @@
       renderTrainHistory();
       renderArd();
       if (typeof refreshArdNameList === "function") refreshArdNameList();
+      const lb = document.getElementById("img-lightbox");
+      if (lb) lb.addEventListener("click", () => { lb.style.display = "none"; });
       wireClearOnFocus([
         "days", "hours", "mins", "boost",
         "p-power", "buff-build", "buff-research",
@@ -3414,8 +3415,5 @@
       }
     })();
   </script>
-  <div id="img-lightbox" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; padding:20px;" >
-    <img id="lightbox-img" style="max-width:100%; max-height:100%; border-radius:8px;" />
-  </div>
 </body>
 </html>
