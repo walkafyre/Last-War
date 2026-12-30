@@ -1022,8 +1022,7 @@
             </div>
             <div>
               <label for="train-add-name">Name</label>
-              <input type="text" id="train-add-name" list="ard-name-list" placeholder="Type a name…" autocomplete="off" />
-              <datalist id="ard-name-list"></datalist>
+              <input type="text" id="train-add-name" placeholder="Type a name…" autocomplete="off" />
             </div>
           </div>
           <button class="btn btn-primary" id="btn-add-train" style="margin-top:10px;">Add Conductor</button>
@@ -1074,7 +1073,7 @@
         </div>
         <div class="card" id="sched-preview-card" style="display:none;">
           <h2 class="card-title">Preview</h2>
-          <img id="sched-preview" style="width:100%; border-radius:10px;" alt="Schedule preview" />
+          <img id="sched-preview" style="width:100%; border-radius:10px; cursor:pointer;" alt="Schedule preview" />
           <button class="btn btn-ghost" id="btn-dl-schedule" style="margin-top:10px;">Download Image</button>
         </div>
       </div>
@@ -2722,10 +2721,39 @@
       }
 
       function refreshArdNameList() {
-        const dl = document.getElementById("ard-name-list");
-        if (!dl) return;
-        const names = (state.ardMembers || []).map(m => m.name).filter(Boolean);
-        dl.innerHTML = names.map(n => '<option value="' + escapeHtml(n) + '">').join("");
+        // kept for compatibility; suggestions are handled by the contains-match helper
+      }
+
+      function attachNameSuggest(input) {
+        if (!input || input.dataset.suggest) return;
+        input.dataset.suggest = "1";
+        input.autocomplete = "off";
+        const box = document.createElement("div");
+        box.className = "name-suggest";
+        box.style.cssText = "position:absolute; z-index:50; background:var(--surface); border:1px solid var(--border); border-radius:8px; max-height:180px; overflow-y:auto; display:none; min-width:160px; box-shadow:0 4px 12px rgba(0,0,0,0.3);";
+        const parent = input.parentElement;
+        parent.style.position = "relative";
+        parent.appendChild(box);
+
+        function showMatches() {
+          const q = (input.value || "").trim().toLowerCase();
+          if (!q) { box.style.display = "none"; return; }
+          const names = (state.ardMembers || []).map(m => m.name).filter(Boolean);
+          const matches = names.filter(n => n.toLowerCase().includes(q)).slice(0, 12);
+          if (!matches.length) { box.style.display = "none"; return; }
+          box.innerHTML = matches.map(n => '<div class="suggest-item" style="padding:8px 10px; cursor:pointer; font-size:0.9rem;">' + escapeHtml(n) + '</div>').join("");
+          box.style.display = "block";
+          box.querySelectorAll(".suggest-item").forEach((el, i) => {
+            el.addEventListener("mousedown", (e) => {
+              e.preventDefault();
+              input.value = matches[i];
+              box.style.display = "none";
+            });
+          });
+        }
+        input.addEventListener("input", showMatches);
+        input.addEventListener("focus", showMatches);
+        input.addEventListener("blur", () => setTimeout(() => { box.style.display = "none"; }, 150));
       }
 
       function addTrainEntry() {
@@ -2776,6 +2804,7 @@
       }
 
       document.getElementById("btn-add-train").addEventListener("click", addTrainEntry);
+      attachNameSuggest(document.getElementById("train-add-name"));
       document.getElementById("train-filter").addEventListener("input", () => {
         document.getElementById("train-detail").style.display = "none";
         renderTrainHistory();
@@ -2874,8 +2903,9 @@
         for (let i = 1; i <= 14; i++) {
           const wrap = document.createElement("div");
           wrap.innerHTML = '<label style="font-size:0.8rem;">Train ' + i + '</label>' +
-            '<input type="text" id="sched-name-' + i + '" value="TBD" placeholder="TBD" />';
+            '<input type="text" id="sched-name-' + i + '" value="TBD" placeholder="TBD" autocomplete="off" />';
           box.appendChild(wrap);
+          attachNameSuggest(wrap.querySelector("input"));
         }
       }
 
@@ -2929,7 +2959,7 @@
           ctx.textBaseline = "middle";
           const weekSize = fitText(ctx, weekText, 420, 22);
           ctx.font = "bold " + weekSize + "px 'Liberation Sans', Arial, Helvetica, sans-serif";
-          ctx.fillText(weekText, 775, 155);
+          ctx.fillText(weekText, 775, 162);
 
           // Names in gold boxes
           ctx.fillStyle = "#2a1f0a";
@@ -2950,6 +2980,11 @@
             a.download = "train-schedule-" + mon.toISOString().slice(0, 10) + ".png";
             a.click();
           };
+          preview.onclick = () => {
+            const lb = document.getElementById("img-lightbox");
+            document.getElementById("lightbox-img").src = dataUrl;
+            lb.style.display = "flex";
+          };
         };
         img.onerror = () => alert("Could not load the template image (train-template.png).");
         img.src = "train-template.png";
@@ -2961,6 +2996,10 @@
       if (nextMon < today) nextMon.setDate(nextMon.getDate() + 7);
       document.getElementById("sched-monday").value = nextMon.toISOString().slice(0, 10);
       updateSchedWeek();
+
+      document.getElementById("img-lightbox").addEventListener("click", () => {
+        document.getElementById("img-lightbox").style.display = "none";
+      });
 
       document.getElementById("btn-save-train-url").addEventListener("click", () => {
         const url = (document.getElementById("train-sheet-url").value || "").trim();
@@ -3375,5 +3414,8 @@
       }
     })();
   </script>
+  <div id="img-lightbox" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; padding:20px;" >
+    <img id="lightbox-img" style="max-width:100%; max-height:100%; border-radius:8px;" />
+  </div>
 </body>
 </html>
